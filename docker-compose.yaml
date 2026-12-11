@@ -1,0 +1,37 @@
+services:
+  traefik:
+    image: traefik:v3
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --api.insecure=true # Only for local development
+    ports:
+      - "80:80"
+      - "8080:8080" # Only for local development
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  go-app:
+    build: ./go-app
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.go.rule=Host(`go.localhost`)
+      - traefik.http.routers.go.entrypoints=web
+      - traefik.http.services.go.loadbalancer.server.port=8080
+
+  node-app:
+    build: ./node-app
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.node.rule=Host(`node.localhost`)
+      - traefik.http.routers.node.entrypoints=web
+      - traefik.http.services.node.loadbalancer.server.port=3000
+
+  python-app:
+    build: ./python-app
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.py.rule=Host(`py.localhost`)
+      - traefik.http.routers.py.entrypoints=web
+      - traefik.http.services.py.loadbalancer.server.port=8000
